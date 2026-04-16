@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>四位数椭圆算珠计数器</title>
+    <style>
+        * {
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #2c5e66 0%, #1c414a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Roboto', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', monospace;
+            margin: 0;
+            padding: 24px;
+        }
+
+        /* 主容器 */
+        .game-container {
+            max-width: 980px;
+            width: 100%;
+            background: #fffaf0;
+            background-image: radial-gradient(circle at 15% 25%, rgba(255, 245, 210, 0.5) 1.5%, transparent 2.5%);
+            background-size: 32px 32px;
+            border-radius: 84px;
+            box-shadow: 0 30px 45px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255, 255, 245, 0.8);
+            padding: 28px 22px 38px;
+        }
+
+        /* 计数器盘 */
+        .counter-panel {
+            background: #e5cdab;
+            background: linear-gradient(135deg, #e0bf8a, #c9a16b);
+            border-radius: 72px;
+            padding: 28px 16px 32px;
+            margin-bottom: 30px;
+            box-shadow: inset 0 0 0 3px #fff8e7, inset 0 0 0 8px #b47d48, 0 12px 24px rgba(0, 0, 0, 0.25);
+        }
+
+        /* 四数位排列 */
+        .digits-row {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 10px;
+            flex-wrap: nowrap;
+            padding: 8px 6px;
+        }
+
+        /* 数位卡片 */
+        .digit-card {
+            background: #2c241e;
+            border-radius: 44px;
+            padding: 16px 10px 20px;
+            min-width: 108px;
+            width: 122px;
+            text-align: center;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 10px 18px rgba(0, 0, 0, 0.25);
+            transition: box-shadow 0.2s, transform 0.1s ease;
+        }
+
+        .digit-card:hover {
+            transform: translateY(-2px);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 14px 22px rgba(0, 0, 0, 0.3);
+        }
+
+        /* 点击区域 */
+        .rod-beads-area {
+            display: flex;
+            justify-content: center;
+            margin: 8px 0 6px;
+            cursor: pointer;
+            transition: none;
+        }
+
+        /* 棍子容器 (适配9颗椭圆珠) */
+        .counter-rod {
+            position: relative;
+            width: 58px;
+            height: 270px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 木质棍子 */
+        .rod {
+            width: 14px;
+            height: 100%;
+            background: linear-gradient(90deg, #c48a5c, #9b623a, #c48a5c);
+            border-radius: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,235,180,0.7);
+            z-index: 1;
+        }
+
+        /* 珠子堆叠容器 */
+        .beads-stack {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 48px;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 4px;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* 椭圆形算珠 */
+        .bead {
+            width: 38px;
+            height: 26px;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at 35% 35%, #ff9f6e, #d64c28);
+            box-shadow: 0 3px 5px rgba(0,0,0,0.3), inset 0 1px 2px rgba(255,255,200,0.8);
+            transition: all 0.05s linear;
+            pointer-events: none;
+        }
+
+        /* 空珠状态 */
+        .bead.empty {
+            background: radial-gradient(ellipse at 35% 35%, #aa8a6a, #7c5e3e);
+            opacity: 0.4;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        /* 数位名称 */
+        .digit-name {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #fff3cf;
+            text-shadow: 0 1px 2px #1f130b;
+            background: #5e4432;
+            display: inline-block;
+            width: 84%;
+            border-radius: 60px;
+            padding: 6px 0;
+            margin-top: 14px;
+            letter-spacing: 2px;
+            box-shadow: inset 0 0 3px rgba(0,0,0,0.2), 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* 加减按钮 */
+        .button-group {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 14px;
+        }
+
+        .btn-op {
+            background: #5e4332;
+            border: none;
+            font-size: 1.4rem;
+            font-weight: bold;
+            width: 42px;
+            height: 42px;
+            border-radius: 60px;
+            color: #ffefcf;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #2f1f14;
+            transition: 0.05s linear;
+            font-family: monospace;
+        }
+
+        .btn-op:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #2f1f14;
+        }
+
+        /* 总数值显示 */
+        .total-value {
+            text-align: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            background: #2f443b;
+            display: inline-block;
+            padding: 12px 40px;
+            border-radius: 80px;
+            color: #fff3cb;
+            letter-spacing: 2px;
+            font-family: monospace;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            box-shadow: inset 0 1px 4px #6b8a7a, 0 5px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .value-container {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        /* 响应式适配 */
+        @media (max-width: 768px) {
+            .digits-row {
+                gap: 8px;
+            }
+            .digit-card {
+                min-width: 98px;
+                width: 110px;
+                padding: 12px 6px 16px;
+            }
+            .counter-rod {
+                height: 240px;
+                width: 52px;
+            }
+            .bead {
+                width: 34px;
+                height: 24px;
+            }
+            .beads-stack {
+                width: 42px;
+                gap: 3px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .digit-card {
+                min-width: 88px;
+                width: 100px;
+            }
+            .counter-rod {
+                height: 220px;
+            }
+            .bead {
+                width: 30px;
+                height: 22px;
+            }
+            .beads-stack {
+                gap: 2px;
+            }
+            .btn-op {
+                width: 38px;
+                height: 38px;
+                font-size: 1.2rem;
+            }
+            .digit-name {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="counter-panel">
+        <div class="digits-row" id="digitsContainer">
+            <!-- 动态生成千位、百位、十位、个位 -->
+        </div>
+    </div>
+
+    <div class="value-container">
+        <div class="total-value" id="totalValue">当前数值：0</div>
+    </div>
+</div>
+
+<script>
+    // 四位數定义 (千位、百位、十位、个位)
+    const DIGIT_CONFIG = [
+        { name: "个位", weight: 1, idx: 0 },
+        { name: "十位", weight: 10, idx: 1 },
+        { name: "百位", weight: 100, idx: 2 },
+        { name: "千位", weight: 1000, idx: 3 }
+    ];
+    const TOTAL_DIGITS = 4;
+
+    // 每个数位的珠子数量 (0-9)
+    let beads = [0, 0, 0, 0];
+
+    // 获取当前计数器总数值
+    function getCurrentValue() {
+        let total = 0;
+        for (let i = 0; i < TOTAL_DIGITS; i++) {
+            total += beads[i] * DIGIT_CONFIG[i].weight;
+        }
+        return total;
+    }
+
+    // 更新总数值显示
+    function updateTotalValue() {
+        const totalDiv = document.getElementById('totalValue');
+        if (totalDiv) {
+            totalDiv.innerText = `当前数值：${getCurrentValue()}`;
+        }
+    }
+
+    // 生成9颗椭圆形珠子的HTML (底部向上，实心/空心)
+    function renderBeadsStack(count) {
+        let beadsHtml = '';
+        for (let i = 0; i < 9; i++) {
+            const isFilled = i < count;
+            beadsHtml += `<div class="bead ${isFilled ? '' : 'empty'}"></div>`;
+        }
+        return beadsHtml;
+    }
+
+    // 渲染四个数位
+    function renderCounter() {
+        const container = document.getElementById('digitsContainer');
+        if (!container) return;
+        
+        // 显示顺序: 千位、百位、十位、个位 (从左到右)
+        const order = [3, 2, 1, 0];
+        let html = '';
+        for (let orderIdx of order) {
+            const unit = DIGIT_CONFIG[orderIdx];
+            const beadCount = beads[orderIdx];
+            const beadsStackHtml = renderBeadsStack(beadCount);
+            
+            html += `
+                <div class="digit-card" data-digit-idx="${orderIdx}">
+                    <div class="rod-beads-area" data-click-digit="${orderIdx}">
+                        <div class="counter-rod">
+                            <div class="rod"></div>
+                            <div class="beads-stack">
+                                ${beadsStackHtml}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="digit-name">${unit.name}</div>
+                    <div class="button-group">
+                        <button class="btn-op" data-op="inc" data-digit="${orderIdx}">+</button>
+                        <button class="btn-op" data-op="dec" data-digit="${orderIdx}">-</button>
+                    </div>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+        updateTotalValue();
+        
+        // 绑定棍子区域点击事件 (增加珠子，0->9循环)
+        document.querySelectorAll('.rod-beads-area').forEach(el => {
+            el.removeEventListener('click', rodClickHandler);
+            el.addEventListener('click', rodClickHandler);
+        });
+        
+        // 绑定加减按钮事件
+        document.querySelectorAll('.btn-op').forEach(btn => {
+            btn.removeEventListener('click', digitBtnHandler);
+            btn.addEventListener('click', digitBtnHandler);
+        });
+    }
+    
+    // 点击棍子/珠子区域增加珠子
+    function rodClickHandler(e) {
+        e.stopPropagation();
+        const targetDiv = e.currentTarget;
+        const digitAttr = targetDiv.getAttribute('data-click-digit');
+        if (digitAttr === null) return;
+        const idx = parseInt(digitAttr, 10);
+        if (isNaN(idx) || idx < 0 || idx >= TOTAL_DIGITS) return;
+        beads[idx] = (beads[idx] + 1) % 10;
+        renderCounter();
+    }
+    
+    // 加减按钮逻辑
+    function digitBtnHandler(e) {
+        e.stopPropagation();
+        const btn = e.currentTarget;
+        const op = btn.getAttribute('data-op');
+        const digitIdxAttr = btn.getAttribute('data-digit');
+        if (digitIdxAttr === null) return;
+        const idx = parseInt(digitIdxAttr, 10);
+        if (isNaN(idx) || idx < 0 || idx >= TOTAL_DIGITS) return;
+        
+        if (op === 'inc') {
+            beads[idx] = (beads[idx] + 1) % 10;
+        } else if (op === 'dec') {
+            beads[idx] = (beads[idx] - 1 + 10) % 10;
+        }
+        renderCounter();
+    }
+    
+    // 初始化计数器
+    function initCounter() {
+        beads = [0, 0, 0, 0];
+        renderCounter();
+    }
+    
+    initCounter();
+</script>
+</body>
+</html>
